@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ProSlide - Project Visibility</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4c90af 0%, #175d69 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+
+        .toolbar {
+            background: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .btn {
+            background: #1c8ccc;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            background: #45a049;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary { background: #2196F3; }
+        .btn-secondary:hover { background: #1976D2; }
+        .btn-danger { background: #f44336; }
+        .btn-danger:hover { background: #d32f2f; }
+        .btn-warning { background: #ff9800; }
+        .btn-warning:hover { background: #f57c00; }
+
+        .main-container {
+            padding: 20px;
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .table-info {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .record-count {
+            font-weight: 600;
+            color: #4CAF50;
+        }
+
+        .excel-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .excel-header {
+            background: #FFD700;
+            padding: 15px 20px;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+            color: #495057;
+            text-align: center;
+        }
+
+        .table-container {
+            overflow: auto;
+            max-height: 70vh;
+            border: 2px solid #e9ecef;
+        }
+
+        .excel-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 1800px;
+            background: white;
+        }
+
+        .excel-table th {
+            background: #FFD700;
+            color: #333;
+            padding: 8px 6px;
+            text-align: center;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            border: 1px solid #DAA520;
+            min-width: 100px;
+            font-size: 11px;
+            vertical-align: middle;
+        }
+
+        .excel-table td {
+            padding: 0;
+            border: 1px solid #ddd;
+            background: white;
+            min-width: 100px;
+        }
+
+        .excel-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .excel-table tr:hover {
+            background: #e3f2fd !important;
+        }
+
+        .cell-input {
+            width: 100%;
+            height: 32px;
+            border: none;
+            padding: 4px 6px;
+            background: transparent;
+            font-size: 12px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .cell-input:focus {
+            background: #fff3e0;
+            border: 2px solid #4CAF50;
+            box-shadow: 0 0 5px rgba(76, 175, 80, 0.3);
+        }
+
+        .row-number {
+            background: #f1f3f4 !important;
+            text-align: center;
+            font-weight: bold;
+            color: #666;
+            width: 50px;
+            min-width: 50px !important;
+            user-select: none;
+        }
+
+        .status-bar {
+            background: #f8f9fa;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 1px solid #dee2e6;
+            font-size: 12px;
+            color: #666;
+        }
+
+        .message {
+            padding: 12px 20px;
+            margin: 15px 0;
+            border-radius: 6px;
+            font-weight: 500;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .float-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #145772;
+            color: white;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(175, 76, 76, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .float-btn:hover {
+            transform: scale(1.1);
+            background: #45a049;
+        }
+        .float-menu {
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            padding: 8px;
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            z-index: 9999;
+            transform-origin: bottom right;
+            transition: transform 120ms ease, opacity 120ms ease;
+        }
+
+        .float-menu.show {
+            display: flex;
+            transform: translateY(-4px) scale(1);
+            opacity: 1;
+        }
+
+        .float-menu button {
+            background: transparent;
+            border: 1px solid #e6e6e6;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            min-width: 140px;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        .float-menu button:hover {
+            background: #f4f7fb;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📊 ProSlide Visibility Dashboard</h1>
+        <p>Production tracking and project management system</p>
+    </div>
+
+    <div class="toolbar">
+        <div>
+            <button class="btn" onclick="saveData()">💾 Save Data</button>
+            <button class="btn btn-secondary" onclick="exportToExcel()">📤 Export Excel</button>
+        </div>
+        <div>
+            <button class="btn btn-danger" onclick="clearAllData()">🗑️ Clear All</button>
+            <button class="btn" onclick="goToDashboard()">📈 View Dashboard</button>
+        </div>
+    </div>
+
+    <div class="main-container">
+        <div class="table-info">
+            <span>Projects: <span class="record-count" id="recordCount">0</span></span>
+            <span>Last Updated: <span id="lastUpdated">Never</span></span>
+        </div>
+
+        <div id="messageContainer"></div>
+
+        <div class="excel-container">
+            <div class="excel-header">📋 Project Visibility Dashboard - Production</div>
+            <div class="table-container">
+                <table class="excel-table" id="dataTable">
+                    <thead>
+                        <tr>
+                            <th class="row-number">S.<br>No.</th>
+                            <th>Project<br>Code</th>
+                            <th>Project Description</th>
+                            <th>Destination</th>
+                            <th>PO<br>Reference</th>
+                            <th>Target Completion<br>Date</th>
+                            <th>Estimated Start<br>Date</th>
+                            <th>Total<br>No. of<br>parts</th>
+                            <th>Total parts<br>produced</th>
+                            <th>Total parts<br>to be<br>produced</th>
+                            <th>% Completed</th>
+                            <th>Expected<br>Completion Date</th>
+                            <th>Container<br>Number</th>
+                            <th>Container<br>Type</th>
+                            <th>Dispatch<br>Date</th>
+                            <th>Arrival<br>Date</th>
+                            <th>Status</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody"></tbody>
+                </table>
+            </div>
+
+            <div class="status-bar">
+                <span>Total Projects: <span class="record-count" id="totalProjects">0</span></span>
+                <span>Completed: <span class="record-count" id="completedProjects">0</span></span>
+                <span>In Progress: <span class="record-count" id="inProgressProjects">0</span></span>
+            </div>
+        </div>
+    </div>
+
+    <button class="float-btn" id="fabBtn" onclick="addNewRow()">+</button>
+    <div class="float-menu" id="fabMenu" aria-hidden="true">
+        <button id="fabAddRow">➕ Add Row</button>
+        <button id="fabAddColumn">🧾 Add Column</button>
+        <button id="fabAddTable">🗂️ Add Table</button>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        let projectData = [];
+
+        const columns = [
+            { id: 'projectCode', name: 'Project Code', type: 'text' },
+            { id: 'projectDescription', name: 'Project Description', type: 'text' },
+            { id: 'destination', name: 'Destination', type: 'text' },
+            { id: 'poReference', name: 'PO Reference', type: 'text' },
+            { id: 'targetCompletionDate', name: 'Target Completion Date', type: 'date' },
+            { id: 'estimatedStartDate', name: 'Estimated Start Date', type: 'date' },
+            { id: 'totalParts', name: 'Total No. of parts', type: 'number' },
+            { id: 'totalPartsProduced', name: 'Total parts produced', type: 'number' },
+            { id: 'totalPartsToBeProduced', name: 'Total parts to be produced', type: 'number' },
+            { id: 'percentCompleted', name: '% Completed', type: 'number' },
+            { id: 'expectedCompletionDate', name: 'Expected Completion Date', type: 'date' },
+            { id: 'containerNumber', name: 'Container Number', type: 'text' },
+            { id: 'containerType', name: 'Container Type', type: 'text' },
+            { id: 'dispatchDate', name: 'Dispatch Date', type: 'date' },
+            { id: 'arrivalDate', name: 'Arrival Date', type: 'date' },
+            { id: 'status', name: 'Status', type: 'text' },
+            { id: 'remarks', name: 'Remarks', type: 'text' }
+        ];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            // ensure header reflects the columns array
+            renderHeaders();
+            if (projectData.length === 0) {
+                for (let i = 0; i < 5; i++) addNewRow(false);
+            }
+            renderTable();
+
+            // FAB menu wiring
+            const fabBtn = document.getElementById('fabBtn');
+            const fabMenu = document.getElementById('fabMenu');
+            const fabAddRow = document.getElementById('fabAddRow');
+            const fabAddColumn = document.getElementById('fabAddColumn');
+            const fabAddTable = document.getElementById('fabAddTable');
+            let menuTimeout = null;
+
+            function showMenu() {
+                clearTimeout(menuTimeout);
+                fabMenu.classList.add('show');
+                fabMenu.setAttribute('aria-hidden', 'false');
+            }
+            function hideMenuDelayed() {
+                clearTimeout(menuTimeout);
+                menuTimeout = setTimeout(() => {
+                    fabMenu.classList.remove('show');
+                    fabMenu.setAttribute('aria-hidden', 'true');
+                }, 180);
+            }
+
+            fabBtn.addEventListener('mouseenter', showMenu);
+            fabBtn.addEventListener('focus', showMenu);
+            fabBtn.addEventListener('mouseleave', hideMenuDelayed);
+            fabMenu.addEventListener('mouseenter', showMenu);
+            fabMenu.addEventListener('mouseleave', hideMenuDelayed);
+
+            fabAddRow.addEventListener('click', () => { addNewRow(); saveData(); fabMenu.classList.remove('show'); });
+            fabAddColumn.addEventListener('click', () => { promptAddColumn(); fabMenu.classList.remove('show'); });
+            fabAddTable.addEventListener('click', () => { addTable(); fabMenu.classList.remove('show'); });
+        });
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = '';
+
+            projectData.forEach((project, index) => {
+                const row = document.createElement('tr');
+                const sn = document.createElement('td');
+                sn.className = 'row-number';
+                sn.textContent = index + 1;
+                row.appendChild(sn);
+
+                columns.forEach((col, colIndex) => {
+                    const cell = document.createElement('td');
+                    const input = document.createElement('input');
+                    input.type = col.type;
+                    input.className = 'cell-input';
+                    input.value = project[col.id] || '';
+                    input.addEventListener('input', (e) => updateCell(index, col.id, e.target.value));
+                    input.addEventListener('keydown', (e) => handleKeyboard(e, index, colIndex));
+                    cell.appendChild(input);
+                    row.appendChild(cell);
+                });
+                tbody.appendChild(row);
+            });
+
+            updateCounts();
+        }
+
+        function updateCell(row, id, val) {
+            if (!projectData[row]) projectData[row] = {};
+            projectData[row][id] = val;
+            if (id === 'totalParts' || id === 'totalPartsProduced') {
+                const total = parseFloat(projectData[row].totalParts) || 0;
+                const produced = parseFloat(projectData[row].totalPartsProduced) || 0;
+                const percent = total > 0 ? Math.round((produced / total) * 100) : 0;
+                projectData[row].percentCompleted = percent;
+                projectData[row].totalPartsToBeProduced = Math.max(0, total - produced);
+            }
+            saveData();
+            updateCounts();
+        }
+
+        function addNewRow(render = true) {
+            const newRow = {};
+            columns.forEach(col => newRow[col.id] = '');
+            projectData.push(newRow);
+            if (render) renderTable();
+        }
+
+        function handleKeyboard(e, rowIndex, colIndex) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const nextRow = rowIndex + 1;
+                let nextInput = document.querySelector(`#dataTable tbody tr:nth-child(${nextRow + 1}) td:nth-child(${colIndex + 2}) input`);
+                if (!nextInput) {
+                    addNewRow();
+                    setTimeout(() => {
+                        nextInput = document.querySelector(`#dataTable tbody tr:nth-child(${nextRow + 1}) td:nth-child(${colIndex + 2}) input`);
+                        if (nextInput) nextInput.focus();
+                    }, 100);
+                } else {
+                    nextInput.focus();
+                }
+            }
+        }
+
+        function updateCounts() {
+            const valid = projectData.filter(p => Object.values(p).some(v => v && v.toString().trim() !== ''));
+            const completed = valid.filter(p => (parseFloat(p.percentCompleted) || 0) >= 100).length;
+            const inProgress = valid.filter(p => {
+                const per = parseFloat(p.percentCompleted) || 0;
+                return per > 0 && per < 100;
+            }).length;
+            document.getElementById('recordCount').textContent = valid.length;
+            document.getElementById('totalProjects').textContent = valid.length;
+            document.getElementById('completedProjects').textContent = completed;
+            document.getElementById('inProgressProjects').textContent = inProgress;
+        }
+
+        function saveData() {
+            localStorage.setItem('erpProjectData', JSON.stringify(projectData));
+            localStorage.setItem('erpLastUpdated', new Date().toISOString());
+            document.getElementById('lastUpdated').textContent = new Date().toLocaleString();
+        }
+
+        function loadData() {
+            const saved = localStorage.getItem('erpProjectData');
+            if (saved) projectData = JSON.parse(saved);
+            const last = localStorage.getItem('erpLastUpdated');
+            if (last) document.getElementById('lastUpdated').textContent = new Date(last).toLocaleString();
+        }
+
+        function exportToExcel() {
+            if (projectData.length === 0) return;
+            const data = projectData.map((p, i) => {
+                const row = { 'S.No.': i + 1 };
+                columns.forEach(c => row[c.name] = p[c.id] || '');
+                return row;
+            });
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Project Data");
+            XLSX.writeFile(wb, "Project_Visibility.xlsx");
+        }
+
+        function clearAllData() {
+            if (confirm("Clear all data?")) {
+                projectData = [];
+                localStorage.removeItem('erpProjectData');
+                renderTable();
+            }
+        }
+
+        function goToDashboard() {
+            saveData();
+            window.location.href = "index.html";
+        }
+
+        // Render the table header from the columns array so new columns appear
+        function renderHeaders() {
+            const thead = document.querySelector('#dataTable thead');
+            const tr = document.createElement('tr');
+            // S.No.
+            const sn = document.createElement('th');
+            sn.className = 'row-number';
+            sn.innerHTML = 'S.<br>No.';
+            tr.appendChild(sn);
+            columns.forEach(col => {
+                const th = document.createElement('th');
+                th.innerHTML = escapeHtml(col.name).replace(/\n/g, '<br>');
+                tr.appendChild(th);
+            });
+            thead.innerHTML = '';
+            thead.appendChild(tr);
+        }
+
+        // Add a new column (basic): prompts for name and type, inserts into columns and updates UI
+        function promptAddColumn() {
+            const name = prompt('New column name (e.g. "Customer")');
+            if (!name) return;
+            let type = prompt('Type: text, number or date', 'text');
+            if (!type) type = 'text';
+            type = type.toLowerCase();
+            if (!['text','number','date'].includes(type)) type = 'text';
+            // generate id
+            let id = name.replace(/[^a-zA-Z0-9]+/g, '_').toLowerCase();
+            let suffix = 1;
+            while (columns.find(c => c.id === id)) {
+                id = id + '_' + suffix; suffix++;
+            }
+            const col = { id, name, type };
+            columns.push(col);
+            // ensure existing rows have the field
+            projectData.forEach(r => { r[id] = r[id] || ''; });
+            renderHeaders();
+            renderTable();
+            saveData();
+            showMessage(`Added column: ${name}`);
+        }
+
+        // Create a simple additional table section (placeholder) to satisfy Add Table action
+        function addTable() {
+            let container = document.getElementById('additionalTables');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'additionalTables';
+                container.style.marginTop = '16px';
+                document.querySelector('.main-container').appendChild(container);
+            }
+            const idx = container.children.length + 1;
+            const box = document.createElement('div');
+            box.className = 'excel-container';
+            box.style.marginTop = '10px';
+            box.innerHTML = `<div class="excel-header">📦 Additional Table ${idx}</div><div style="padding:12px;color:#555;">This is a placeholder table. You can create custom tables in future updates.</div>`;
+            container.appendChild(box);
+            showMessage('Added a placeholder table (you can extend this feature).');
+        }
+
+        // small UI helper
+        function showMessage(txt, timeout = 3000) {
+            const c = document.getElementById('messageContainer');
+            c.innerHTML = `<div class="message success">${escapeHtml(txt)}</div>`;
+            setTimeout(() => { c.innerHTML = ''; }, timeout);
+        }
+
+        // escape helper
+        function escapeHtml(s) {
+            return String(s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>

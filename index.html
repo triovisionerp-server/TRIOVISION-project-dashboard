@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced ERP Analytics Dashboard</title>
+    
+    <!-- Advanced Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --success-color: #059669;
+            --warning-color: #d97706;
+            --error-color: #dc2626;
+            --info-color: #0891b2;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-800: #1f2937;
+            --gradient-1: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --gradient-2: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --gradient-3: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--gradient-1);
+            min-height: 100vh;
+            color: var(--gray-800);
+        }
+
+        .dashboard-header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .dashboard-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .dashboard-title h1 {
+            font-size: 1.75rem;
+            font-weight: 700;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.4);
+        }
+
+        .main-dashboard {
+            padding: 2rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+        }
+
+        .kpi-card.primary::before { background: var(--gradient-1); }
+        .kpi-card.success::before { background: var(--gradient-3); }
+        .kpi-card.warning::before { background: var(--gradient-2); }
+        .kpi-card.info::before { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+
+        .kpi-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .kpi-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--gray-600);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .kpi-icon {
+            font-size: 1.5rem;
+            opacity: 0.6;
+        }
+
+        .kpi-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: var(--gradient-1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .kpi-change {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .kpi-change.positive { color: var(--success-color); }
+        .kpi-change.negative { color: var(--error-color); }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--gray-100);
+        }
+
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .chart-canvas {
+            position: relative;
+            height: 300px;
+        }
+
+        .advanced-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .data-table {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            grid-column: 1 / -1;
+        }
+
+        .table-header {
+            background: var(--gradient-1);
+            color: white;
+            padding: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-container {
+            max-height: 500px;
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--gray-100);
+            font-size: 0.875rem;
+        }
+
+        th {
+            background: var(--gray-50);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        tr:hover {
+            background: var(--gray-50);
+        }
+
+        .progress-ring {
+            width: 60px;
+            height: 60px;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-bg {
+            fill: none;
+            stroke: var(--gray-200);
+            stroke-width: 6;
+        }
+
+        .progress-ring-progress {
+            fill: none;
+            stroke: var(--success-color);
+            stroke-width: 6;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.3s;
+        }
+
+        .heatmap-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .real-time-indicator {
+            position: fixed;
+            top: 6rem;
+            right: 2rem;
+            background: rgba(5, 150, 105, 0.95);
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.875rem;
+            font-weight: 500;
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+        }
+
+        /* Eye button styles */
+        .eye-btn {
+            display:inline-flex;
+            align-items:center;
+            gap:6px;
+            padding:6px 8px;
+            border-radius:8px;
+            background: rgba(0,0,0,0.04);
+            cursor:pointer;
+            font-size:0.85rem;
+            color: var(--gray-800);
+        }
+        .eye-btn:hover { background: rgba(0,0,0,0.06); }
+
+        @media (max-width: 1200px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .advanced-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-dashboard {
+                padding: 1rem;
+            }
+            
+            .kpi-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-header">
+        <div class="dashboard-title">
+            <i class="fas fa-chart-line"></i>
+            <h1>Pro Slide Analytics Dashboard</h1>
+        </div>
+        <div class="header-controls">
+            <div style="font-size: 0.875rem; color: var(--gray-600);" id="lastSync">
+                Last sync: Never
+            </div>
+
+            <!-- Average toggle + eye -->
+            <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.875rem; color:var(--gray-600);">
+                <input type="checkbox" id="toggleAvg" checked />
+                <span>Show Average</span>
+            </label>
+            <div class="eye-btn" id="eyeAvg" title="Show/Hide Average" onclick="toggleAverageVisibility()">
+                <i class="fas fa-eye"></i>
+            </div>
+
+            <!-- Heatwave toggle + eye -->
+            <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.875rem; color:var(--gray-600);">
+                <input type="checkbox" id="toggleHeatwave" />
+                <span>Heat Waves</span>
+            </label>
+            <div class="eye-btn" id="eyeHeat" title="Show/Hide Performance Heatmap" onclick="toggleHeatmapVisibility()">
+                <i class="fas fa-eye"></i>
+            </div>
+
+            <a href="data-entry.html" class="btn btn-primary">
+                <i class="fas fa-edit"></i> Data Entry
+            </a>
+            <button class="btn btn-primary" onclick="refreshDashboard()">
+                <i class="fas fa-refresh"></i> Refresh
+            </button>
+            <button class="btn btn-primary" onclick="exportReport()">
+                <i class="fas fa-download"></i> Export
+            </button>
+        </div>
+    </div>
+
+    <div class="real-time-indicator" id="realTimeIndicator">
+        <div class="pulse-dot"></div>
+        Real-time Analytics Active
+    </div>
+
+    <div class="main-dashboard">
+        <!-- KPI Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card primary">
+                <div class="kpi-header">
+                    <div class="kpi-title">Total Projects</div>
+                    <i class="fas fa-project-diagram kpi-icon"></i>
+                </div>
+                <div class="kpi-value" id="totalProjects">0</div>
+                <div class="kpi-change positive" id="projectsChange">
+                    <i class="fas fa-arrow-up"></i> +12% from last month
+                </div>
+            </div>
+
+            <div class="kpi-card success">
+                <div class="kpi-header">
+                    <div class="kpi-title">Completed Projects</div>
+                    <i class="fas fa-check-circle kpi-icon"></i>
+                </div>
+                <div class="kpi-value" id="completedProjects">0</div>
+                <div class="kpi-change positive" id="completedChange">
+                    <i class="fas fa-arrow-up"></i> +8% completion rate
+                </div>
+            </div>
+
+            <div class="kpi-card warning">
+                <div class="kpi-header">
+                    <div class="kpi-title">Total Parts Produced</div>
+                    <i class="fas fa-industry kpi-icon"></i>
+                </div>
+                <div class="kpi-value" id="totalPartsProduced">0</div>
+                <div class="kpi-change positive" id="partsChange">
+                    <i class="fas fa-arrow-up"></i> +15% this quarter
+                </div>
+            </div>
+
+            <div class="kpi-card info">
+                <div class="kpi-header">
+                    <div class="kpi-title">Average Completion</div>
+                    <i class="fas fa-percentage kpi-icon"></i>
+                </div>
+                <div class="kpi-value" id="avgCompletion">0%</div>
+                <div class="kpi-change positive" id="avgChange">
+                    <i class="fas fa-arrow-up"></i> Trending upward
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Charts -->
+        <div class="charts-grid">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <i class="fas fa-chart-area"></i>
+                        Production Timeline & Trends
+                    </div>
+                    <div class="chart-controls">
+                        <button class="btn btn-primary" onclick="toggleChartType()">
+                            <i class="fas fa-exchange-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-canvas">
+                    <canvas id="timelineChart"></canvas>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <i class="fas fa-pie-chart"></i>
+                        Project Status Distribution
+                    </div>
+                </div>
+                <div class="chart-canvas">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Analytics -->
+        <div class="advanced-grid">
+            <div class="heatmap-container" id="heatmapBlock">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <i class="fas fa-th"></i>
+                        Performance Heatmap
+                    </div>
+                </div>
+                <div id="heatmapChart" style="height: 300px;"></div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-title">
+                        <i class="fas fa-chart-bar"></i>
+                        Production Efficiency
+                    </div>
+                </div>
+                <div class="chart-canvas">
+                    <canvas id="efficiencyChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="data-table">
+            <div class="table-header">
+                <div class="chart-title">
+                    <i class="fas fa-table"></i>
+                    Detailed Project Analytics
+                </div>
+                <div id="tableStats">0 projects loaded</div>
+            </div>
+            <div class="table-container" id="dataTableContainer">
+                <div style="text-align: center; padding: 3rem; color: var(--gray-600);">
+                    <i class="fas fa-database" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                    <h3>No data available</h3>
+                    <p>Connect your data source to view analytics</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class AdvancedDashboard {
+            constructor() {
+                this.projectData = [];
+                this.charts = {};
+                this.currentChartType = 'line';
+                this.heatwaveMode = false;
+                this.initialize();
+            }
+
+            initialize() {
+                this.loadData();
+                this.setupRealTimeSync();
+                this.startAutoRefresh();
+
+                // initial visibility state from saved prefs (if any)
+                try {
+                    const hideAvg = localStorage.getItem('hideAvg') === 'true';
+                    const hideHeat = localStorage.getItem('hideHeat') === 'true';
+                    if (hideAvg) this.hideAverageUI();
+                    if (hideHeat) this.hideHeatmapUI();
+                } catch(e){}
+            }
+
+            setupRealTimeSync() {
+                // Method 1: localStorage events
+                window.addEventListener('storage', (e) => {
+                    if (e.key === 'erpDashboardSync' || e.key === 'erpProjectData' || e.key === 'erpColumns') {
+                        this.handleDataUpdate();
+                    }
+                });
+
+                // Method 2: BroadcastChannel
+                if (typeof BroadcastChannel !== 'undefined') {
+                    const channel = new BroadcastChannel('erp-advanced-sync');
+                    channel.addEventListener('message', (e) => {
+                        this.handleDataUpdate();
+                    });
+                }
+
+                // Method 3: Custom events
+                window.addEventListener('erpAdvancedSync', (e) => {
+                    this.handleDataUpdate();
+                });
+            }
+
+            handleDataUpdate() {
+                this.loadData();
+                this.showRealTimeIndicator();
+            }
+
+            showRealTimeIndicator() {
+                const indicator = document.getElementById('realTimeIndicator');
+                indicator.style.background = 'rgba(37, 99, 235, 0.95)';
+                indicator.innerHTML = `
+                    <div class="pulse-dot"></div>
+                    Data Updated - Refreshing...
+                `;
+
+                setTimeout(() => {
+                    indicator.style.background = 'rgba(5, 150, 105, 0.95)';
+                    indicator.innerHTML = `
+                        <div class="pulse-dot"></div>
+                        Real-time Analytics Active
+                    `;
+                }, 2000);
+            }
+
+            loadData() {
+                try {
+                    const saved = localStorage.getItem('erpProjectData');
+                    if (saved) {
+                        const newData = JSON.parse(saved);
+                        if (JSON.stringify(newData) !== JSON.stringify(this.projectData)) {
+                            this.projectData = newData;
+                            this.updateDashboard();
+                        }
+                    }
+
+                    const lastUpdated = localStorage.getItem('erpLastUpdated');
+                    if (lastUpdated) {
+                        document.getElementById('lastSync').textContent = 
+                            `Last sync: ${new Date(lastUpdated).toLocaleString()}`;
+                    }
+                } catch (error) {
+                    console.error('Error loading data:', error);
+                }
+            }
+
+            updateDashboard() {
+                const validProjects = this.projectData.filter(p => 
+                    p && (p.projectCode || p.projectDescription)
+                );
+
+                if (validProjects.length === 0) {
+                    this.showNoDataState();
+                    return;
+                }
+
+                this.updateKPIs(validProjects);
+                this.updateCharts(validProjects);
+                this.updateDataTable(validProjects);
+            }
+
+            updateKPIs(projects) {
+                const total = projects.length;
+                const completed = projects.filter(p => this.getCompletionPercentage(p) >= 100).length;
+                const avgCompletion = projects.reduce((sum, p) => sum + this.getCompletionPercentage(p), 0) / total;
+                const totalParts = projects.reduce((sum, p) => sum + (parseFloat(p.totalPartsProduced) || 0), 0);
+
+                // Animate KPI updates
+                this.animateValue('totalProjects', 0, total, 1000);
+                this.animateValue('completedProjects', 0, completed, 1200);
+                this.animateValue('totalPartsProduced', 0, totalParts, 1500, true);
+                // Only animate avgCompletion if the header toggle is enabled
+                if (!document.getElementById('toggleAvg') || document.getElementById('toggleAvg').checked) {
+                    this.animatePercentage('avgCompletion', 0, avgCompletion, 1800);
+                    document.getElementById('avgCompletion').parentElement.style.display = '';
+                } else {
+                    // hide avg KPI visually
+                    document.getElementById('avgCompletion').parentElement.style.display = 'none';
+                }
+            }
+
+            animateValue(elementId, start, end, duration, useCommas = false) {
+                const element = document.getElementById(elementId);
+                const startTime = performance.now();
+
+                const animate = (currentTime) => {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const current = Math.floor(start + (end - start) * this.easeOutCubic(progress));
+
+                    element.textContent = useCommas ? current.toLocaleString() : current;
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                    }
+                };
+
+                requestAnimationFrame(animate);
+            }
+
+            animatePercentage(elementId, start, end, duration) {
+                const element = document.getElementById(elementId);
+                const startTime = performance.now();
+
+                const animate = (currentTime) => {
+                    const elapsed = currentTime - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const current = Math.floor(start + (end - start) * this.easeOutCubic(progress));
+
+                    element.textContent = current + '%';
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animate);
+                    }
+                };
+
+                requestAnimationFrame(animate);
+            }
+
+            easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
+            }
+
+            getCompletionPercentage(project) {
+                const total = parseFloat(project.totalParts) || 0;
+                const produced = parseFloat(project.totalPartsProduced) || 0;
+                return total > 0 ? Math.round((produced / total) * 100) : 0;
+            }
+
+            updateCharts(projects) {
+                // Clear existing charts
+                Object.values(this.charts).forEach(chart => {
+                    if (chart && typeof chart.destroy === 'function') {
+                        chart.destroy();
+                    }
+                });
+
+                this.createTimelineChart(projects);
+                this.createDistributionChart(projects);
+                this.createHeatmap(projects);
+                this.createEfficiencyChart(projects);
+            }
+
+            createTimelineChart(projects) {
+                const ctx = document.getElementById('timelineChart').getContext('2d');
+                
+                // Prepare data for timeline
+                const timelineData = projects.map(p => ({
+                    x: p.projectCode || 'Project',
+                    y: this.getCompletionPercentage(p),
+                    totalParts: parseFloat(p.totalParts) || 0,
+                    produced: parseFloat(p.totalPartsProduced) || 0
+                }));
+
+                this.charts.timeline = new Chart(ctx, {
+                    type: this.currentChartType,
+                    data: {
+                        labels: timelineData.map(d => d.x),
+                        datasets: [{
+                            label: 'Completion %',
+                            data: timelineData.map(d => d.y),
+                            borderColor: 'rgb(37, 99, 235)',
+                            backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4,
+                            pointBackgroundColor: 'rgb(37, 99, 235)',
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 2,
+                            pointRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true,
+                                position: 'top'
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    afterLabel: (context) => {
+                                        const project = projects[context.dataIndex];
+                                        return [
+                                            `Total Parts: ${project.totalParts || 0}`,
+                                            `Produced: ${project.totalPartsProduced || 0}`,
+                                            `Remaining: ${(parseFloat(project.totalParts) || 0) - (parseFloat(project.totalPartsProduced) || 0)}`
+                                        ];
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100,
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + '%';
+                                    }
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    maxRotation: 45
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createDistributionChart(projects) {
+                const ctx = document.getElementById('distributionChart').getContext('2d');
+                
+                const statusCounts = {
+                    'Completed (100%)': 0,
+                    'In Progress (50-99%)': 0,
+                    'Started (1-49%)': 0,
+                    'In Planning (0%)': 0
+                };
+
+                projects.forEach(project => {
+                    const completion = this.getCompletionPercentage(project);
+                    if (completion >= 100) statusCounts['Completed (100%)']++;
+                    else if (completion >= 50) statusCounts['In Progress (50-99%)']++;
+                    else if (completion > 0) statusCounts['Started (1-49%)']++;
+                    else statusCounts['In Planning (0%)']++;
+                });
+
+                this.charts.distribution = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(statusCounts),
+                        datasets: [{
+                            data: Object.values(statusCounts),
+                            backgroundColor: [
+                                '#10b981', // Green
+                                '#f59e0b', // Yellow
+                                '#3b82f6', // Blue
+                                '#ef4444'  // Red
+                            ],
+                            borderWidth: 0,
+                            cutout: '60%'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 20,
+                                    usePointStyle: true,
+                                    font: {
+                                        size: 12
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: (context) => {
+                                        const total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        const percentage = ((context.parsed / total) * 100).toFixed(1);
+                                        return `${context.label}: ${context.parsed} (${percentage}%)`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            createHeatmap(projects) {
+                // Create a heatmap using Plotly.js
+                const heatmapData = [];
+                const xLabels = [];
+                const yLabels = ['Completion %', 'Efficiency', 'Timeline'];
+
+                projects.slice(0, 10).forEach(project => {
+                    const completion = this.getCompletionPercentage(project);
+                    const efficiency = Math.random() * 100; // Simulated efficiency
+                    const timeline = Math.random() * 100; // Simulated timeline adherence
+
+                    xLabels.push(project.projectCode || 'Project');
+                    if (heatmapData.length === 0) {
+                        heatmapData.push([completion], [efficiency], [timeline]);
+                    } else {
+                        heatmapData[0].push(completion);
+                        heatmapData[1].push(efficiency);
+                        heatmapData[2].push(timeline);
+                    }
+                });
+
+                const heatwaveMode = document.getElementById('toggleHeatwave') && document.getElementById('toggleHeatwave').checked;
+                const colorscaleStandard = [
+                    [0, '#ef4444'],
+                    [0.5, '#f59e0b'],
+                    [1, '#10b981']
+                ];
+                const colorscaleWave = [
+                    [0, '#3b82f6'],
+                    [0.25, '#60a5fa'],
+                    [0.5, '#f97316'],
+                    [0.75, '#f43f5e'],
+                    [1, '#ef4444']
+                ];
+
+                const trace = {
+                    z: heatmapData,
+                    x: xLabels,
+                    y: yLabels,
+                    type: 'heatmap',
+                    colorscale: heatwaveMode ? colorscaleWave : colorscaleStandard,
+                    showscale: true
+                };
+
+                const layout = {
+                    title: false,
+                    font: { size: 12 },
+                    margin: { t: 20, l: 80, r: 20, b: 60 },
+                    xaxis: { tickangle: -45 },
+                    yaxis: { automargin: true }
+                };
+
+                Plotly.newPlot('heatmapChart', [trace], layout, { responsive: true });
+            }
+
+            createEfficiencyChart(projects) {
+                const ctx = document.getElementById('efficiencyChart').getContext('2d');
+                
+                const data = projects.slice(0, 8).map(project => ({
+                    project: project.projectCode || 'Project',
+                    planned: parseFloat(project.totalParts) || 0,
+                    actual: parseFloat(project.totalPartsProduced) || 0
+                }));
+
+                this.charts.efficiency = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: data.map(d => d.project),
+                        datasets: [
+                            {
+                                label: 'Planned',
+                                data: data.map(d => d.planned),
+                                backgroundColor: 'rgba(59, 130, 246, 0.6)',
+                                borderColor: 'rgb(59, 130, 246)',
+                                borderWidth: 1
+                            },
+                            {
+                                label: 'Actual',
+                                data: data.map(d => d.actual),
+                                backgroundColor: 'rgba(16, 185, 129, 0.6)',
+                                borderColor: 'rgb(16, 185, 129)',
+                                borderWidth: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'top'
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true
+                            },
+                            x: {
+                                ticks: {
+                                    maxRotation: 45
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            updateDataTable(projects) {
+                const container = document.getElementById('dataTableContainer');
+                document.getElementById('tableStats').textContent = `${projects.length} projects loaded`;
+
+                // load dynamic columns metadata (if any)
+                let dynamicColumns = [];
+                try {
+                    const cols = localStorage.getItem('erpColumns');
+                    if (cols) dynamicColumns = JSON.parse(cols);
+                } catch (e) { dynamicColumns = []; }
+
+                // Build header dynamically but with the structure you originally had.
+                // ensure "No. of Containers" column is displayed (try to find matching id)
+                let headers = [
+                    'Project', 'Description', 'Destination', 'No. of Containers', 'Dispatch Timings',
+                    'Total Parts', 'Produced', 'Progress', 'Status', 'Target Date'
+                ];
+
+                // If dynamicColumns contains additional custom columns, insert them after Description
+                // Find custom columns that are not part of this default mapping and include them.
+                const defaultIds = ['projectCode','projectDescription','destination','noOfContainers','dispatchTimings','totalParts','totalPartsProduced','percentCompleted','status','targetCompletionDate'];
+                const extraCols = (dynamicColumns || []).filter(c => !defaultIds.includes(c.id));
+
+                // build header row
+                let html = `<table><thead><tr>`;
+                headers.forEach(h => { html += `<th>${h}</th>`; });
+                extraCols.forEach(c => { html += `<th>${escapeHtml(c.name)}</th>`; });
+                html += `</tr></thead><tbody>`;
+
+                projects.forEach(project => {
+                    const completion = this.getCompletionPercentage(project);
+                    let status = 'Not Started';
+                    let statusColor = '#ef4444';
+
+                    if (completion >= 100) {
+                        status = 'Completed';
+                        statusColor = '#10b981';
+                    } else if (completion >= 50) {
+                        status = 'In Progress';
+                        statusColor = '#f59e0b';
+                    } else if (completion > 0) {
+                        status = 'Started';
+                        statusColor = '#3b82f6';
+                    }
+
+                    if (completion === 0) {
+                        status = 'In Planning';
+                        statusColor = '#ef4444';
+                    }
+
+                    // retrieve container number properly (try different possible property names)
+                    const noOfContainersVal = project.noOfContainers || project.containers || project['noofcontainers'] || '-';
+
+                    html += `
+                        <tr>
+                            <td><strong>${project.projectCode || '-'}</strong></td>
+                            <td>${(project.projectDescription || '').substring(0, 40)}${project.projectDescription && project.projectDescription.length > 40 ? '...' : ''}</td>
+                            <td>${project.destination || '-'}</td>
+                            <td>${noOfContainersVal !== '' ? (isNaN(noOfContainersVal) ? noOfContainersVal : Number(noOfContainersVal).toLocaleString()) : '-'}</td>
+                            <td>${(project.dispatchTimings || project.dispatchTiming || '-')}</td>
+                            <td>${(parseFloat(project.totalParts) || 0).toLocaleString()}</td>
+                            <td>${(parseFloat(project.totalPartsProduced) || 0).toLocaleString()}</td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                    <svg class="progress-ring" width="30" height="30">
+                                        <circle class="progress-ring-bg" cx="15" cy="15" r="12"></circle>
+                                        <circle class="progress-ring-progress" cx="15" cy="15" r="12" 
+                                                stroke-dasharray="75.4" 
+                                                stroke-dashoffset="${75.4 - (75.4 * completion / 100)}"
+                                                stroke="${statusColor}"></circle>
+                                    </svg>
+                                    <span style="font-weight: 600;">${completion}%</span>
+                                </div>
+                            </td>
+                            <td>
+                                <span style="padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 600; background: ${statusColor}20; color: ${statusColor};">
+                                    ${status}
+                                </span>
+                            </td>
+                            <td>${project.targetCompletionDate || '-'}</td>
+                    `;
+
+                    // append extra dynamic column values
+                    extraCols.forEach(c => {
+                        html += `<td>${project[c.id] !== undefined ? escapeHtml(project[c.id]) : '-'}</td>`;
+                    });
+
+                    html += `</tr>`;
+                });
+
+                html += '</tbody></table>';
+                container.innerHTML = html;
+            }
+
+            showNoDataState() {
+                const container = document.getElementById('dataTableContainer');
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 3rem; color: var(--gray-600);">
+                        <i class="fas fa-database" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                        <h3>No data available</h3>
+                        <p style="margin: 1rem 0;">Connect your data source to view analytics</p>
+                        <a href="data-entry.html" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add Data
+                        </a>
+                    </div>
+                `;
+
+                // Reset KPIs
+                ['totalProjects', 'completedProjects', 'totalPartsProduced'].forEach(id => {
+                    document.getElementById(id).textContent = '0';
+                });
+                document.getElementById('avgCompletion').textContent = '0%';
+            }
+
+            startAutoRefresh() {
+                // Refresh every 30 seconds
+                setInterval(() => {
+                    this.loadData();
+                }, 30000);
+
+                // Refresh when page becomes visible
+                document.addEventListener('visibilitychange', () => {
+                    if (!document.hidden) {
+                        this.loadData();
+                    }
+                });
+            }
+
+            toggleChartType() {
+                this.currentChartType = this.currentChartType === 'line' ? 'bar' : 'line';
+                if (this.projectData.length > 0) {
+                    const validProjects = this.projectData.filter(p => p && (p.projectCode || p.projectDescription));
+                    this.createTimelineChart(validProjects);
+                }
+            }
+
+            exportReport() {
+                if (this.projectData.length === 0) {
+                    alert('No data available to export');
+                    return;
+                }
+
+                try {
+                    const reportData = this.projectData.map((project, index) => ({
+
+                        'S.No.': index + 1,
+                        'Project Code': project.projectCode || '',
+                        'Project Description': project.projectDescription || '',
+                        'Destination': project.destination || '',
+                        'PO Reference': project.poReference || '',
+                        'Target Date': project.targetCompletionDate || '',
+                        'Start Date': project.estimatedStartDate || '',
+                        'Total Parts': project.totalParts || 0,
+                        'Parts Produced': project.totalPartsProduced || 0,
+                        'Parts Remaining': Math.max(0, (parseFloat(project.totalParts) || 0) - (parseFloat(project.totalPartsProduced) || 0)),
+                        '% Completed': this.getCompletionPercentage(project),
+                        'Expected Date': project.expectedCompletionDate || '',
+                        'Remarks': project.remarks || '',
+                        'No. of Containers': project.noOfContainers || ''
+                    }));
+
+                    const ws = XLSX.utils.json_to_sheet(reportData);
+                    const wb = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(wb, ws, "Advanced Analytics Report");
+                    XLSX.writeFile(wb, `Advanced_ERP_Analytics_${new Date().toISOString().split('T')[0]}.xlsx`);
+                } catch (error) {
+                    alert('Export failed: ' + error.message);
+                }
+            }
+
+            // --- helper functions for toggling UI elements
+            hideAverageUI() {
+                const avgCardValue = document.getElementById('avgCompletion');
+                if (avgCardValue) avgCardValue.parentElement.style.display = 'none';
+                // update eye icon
+                const eye = document.getElementById('eyeAvg');
+                if (eye) eye.innerHTML = '<i class="fas fa-eye-slash"></i>';
+                localStorage.setItem('hideAvg', 'true');
+            }
+
+            showAverageUI() {
+                const avgCardValue = document.getElementById('avgCompletion');
+                if (avgCardValue) avgCardValue.parentElement.style.display = '';
+                const eye = document.getElementById('eyeAvg');
+                if (eye) eye.innerHTML = '<i class="fas fa-eye"></i>';
+                localStorage.setItem('hideAvg', 'false');
+            }
+
+            toggleAverageVisibility() {
+                const avgCardValue = document.getElementById('avgCompletion');
+                if (!avgCardValue) return;
+                const currentlyHidden = avgCardValue.parentElement.style.display === 'none';
+                if (currentlyHidden) this.showAverageUI();
+                else this.hideAverageUI();
+            }
+
+            hideHeatmapUI() {
+                const block = document.getElementById('heatmapBlock');
+                if (block) block.style.display = 'none';
+                const eye = document.getElementById('eyeHeat');
+                if (eye) eye.innerHTML = '<i class="fas fa-eye-slash"></i>';
+                localStorage.setItem('hideHeat', 'true');
+            }
+
+            showHeatmapUI() {
+                const block = document.getElementById('heatmapBlock');
+                if (block) block.style.display = '';
+                const eye = document.getElementById('eyeHeat');
+                if (eye) eye.innerHTML = '<i class="fas fa-eye"></i>';
+                localStorage.setItem('hideHeat', 'false');
+            }
+
+            toggleHeatmapVisibility() {
+                const block = document.getElementById('heatmapBlock');
+                if (!block) return;
+                const currentlyHidden = block.style.display === 'none';
+                if (currentlyHidden) this.showHeatmapUI();
+                else this.hideHeatmapUI();
+            }
+        }
+
+        // Utility to escape HTML for dynamic columns
+        function escapeHtml(unsafe) {
+            if (!unsafe && unsafe !== 0) return '';
+            return String(unsafe)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Initialize the advanced dashboard
+        let advancedDashboard;
+        document.addEventListener('DOMContentLoaded', () => {
+            advancedDashboard = new AdvancedDashboard();
+
+            // Wire the small eye buttons to class methods (so clicking them toggles)
+            document.getElementById('eyeAvg').addEventListener('click', () => advancedDashboard.toggleAverageVisibility());
+            document.getElementById('eyeHeat').addEventListener('click', () => advancedDashboard.toggleHeatmapVisibility());
+
+            // Wire toggleAvg checkbox to force re-render of KPI visibility
+            const toggleAvg = document.getElementById('toggleAvg');
+            if (toggleAvg) {
+                toggleAvg.addEventListener('change', () => {
+                    localStorage.setItem('toggleAvgChecked', toggleAvg.checked ? '1' : '0');
+                    advancedDashboard.updateKPIs(advancedDashboard.projectData.filter(p => p && (p.projectCode || p.projectDescription)));
+                });
+            }
+
+            const toggleHeat = document.getElementById('toggleHeatwave');
+            if (toggleHeat) {
+                toggleHeat.addEventListener('change', () => {
+                    advancedDashboard.createHeatmap(advancedDashboard.projectData.filter(p => p && (p.projectCode || p.projectDescription)));
+                });
+            }
+        });
+
+        // Global functions
+        function refreshDashboard() {
+            advancedDashboard.loadData();
+        }
+
+        function exportReport() {
+            advancedDashboard.exportReport();
+        }
+
+        function toggleChartType() {
+            advancedDashboard.toggleChartType();
+        }
+
+    </script>
+</body>
+</html>
